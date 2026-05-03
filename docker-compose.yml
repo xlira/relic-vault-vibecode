@@ -1,0 +1,10 @@
+services:
+  relic-vault:
+    build: .
+    container_name: relic-vault
+    restart: unless-stopped
+    network_mode: host   # expõe no IP do host diretamente
+    # Se preferir mapear uma porta específica, comente network_mode acima
+    # e descomente as linhas abaixo:
+    # ports:
+    #   - "80:80"

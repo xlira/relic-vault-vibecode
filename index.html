@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>✦ Relic Vault — HSR</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>✦ Relic Vault</h1>
+    <p>// honkai: star rail — análise e ranqueamento de relíquias</p>
+  </div>
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('import')">importar</button>
+    <button class="tab" onclick="switchTab('ranker')">ranqueador</button>
+    <button class="tab" onclick="switchTab('browser')">explorar</button>
+    <button class="tab" onclick="switchTab('stats')">estatísticas</button>
+    <button class="tab" onclick="switchTab('export')">exportar</button>
+  </div>
+
+  <!-- IMPORT -->
+  <div class="panel active" id="panel-import">
+    <div class="card">
+      <div class="slabel">carregar arquivo do jogo</div>
+      <div class="drop-zone" id="mainDrop">
+        <input type="file" id="mainFile" accept=".json" onchange="handleFile(event)">
+        <div style="font-size:2rem;margin-bottom:0.5rem;">📦</div>
+        <h3>Solte o JSON aqui</h3>
+        <p>Arraste ou clique — compatível com <strong>archive_output</strong> do HSR</p>
+      </div>
+      <div class="progress-bar" id="progressBar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+      <div id="importStatus" style="margin-top:0.75rem;"></div>
+    </div>
+    <div class="card" id="savedCard" style="margin-top:1rem;display:none;">
+      <div class="slabel">base carregada</div>
+      <div id="savedInfo"></div>
+      <button class="btn-purple" style="margin-top:0.75rem;width:100%;" onclick="switchTab('ranker')">Ir para o Ranqueador →</button>
+    </div>
+  </div>
+
+  <!-- RANKER -->
+  <div class="panel" id="panel-ranker">
+    <div class="ranker-layout">
+      <div class="ranker-sidebar">
+        <div class="card">
+          <div class="slabel">substats desejados</div>
+          <div class="attr-pill-grid" id="attrPills"></div>
+        </div>
+        <div class="card">
+          <div class="slabel">selecionados <span id="selCount" style="color:var(--color-text-tertiary)">(0)</span></div>
+          <div id="selectedAttrsList"><div class="no-attrs">nenhum selecionado</div></div>
+        </div>
+        <div class="card">
+          <div class="slabel">filtrar por conjunto</div>
+          <div class="set-search-wrap">
+            <input class="set-search-input" id="setSearchInput" placeholder="Digite o nome do conjunto..." autocomplete="off"
+              oninput="onSetSearch()" onkeydown="onSetKey(event)" onfocus="openSetDropdown()" onblur="scheduleCloseDropdown()">
+            <div class="set-dropdown" id="setDropdown"></div>
+          </div>
+          <div class="selected-sets" id="selectedSetsList">
+            <span class="no-sets">todos os conjuntos</span>
+          </div>
+        </div>
+        <div class="card">
+          <div class="slabel">filtrar slot</div>
+          <div class="slot-btns">
+            <div class="slot-btn active" data-slot="" onclick="toggleSlot(this)">todos</div>
+            <div class="slot-btn" data-slot="Head" onclick="toggleSlot(this)">👑 Head</div>
+            <div class="slot-btn" data-slot="Hands" onclick="toggleSlot(this)">🤲 Hands</div>
+            <div class="slot-btn" data-slot="Body" onclick="toggleSlot(this)">🛡 Body</div>
+            <div class="slot-btn" data-slot="Feet" onclick="toggleSlot(this)">👟 Feet</div>
+            <div class="slot-btn" data-slot="Link Rope" onclick="toggleSlot(this)">🔗 Rope</div>
+            <div class="slot-btn" data-slot="Planar Sphere" onclick="toggleSlot(this)">🌐 Sphere</div>
+          </div>
+        </div>
+        <button class="btn-rank" id="rankBtn" onclick="runRank()" disabled>✦ Gerar Ranque</button>
+        <button class="btn-clear" onclick="clearRanker()">↺ Limpar filtros</button>
+      </div>
+      <div>
+        <div id="rankResults"><div class="empty-state">← Selecione substats e clique em Gerar Ranque</div></div>
+        <div class="pagination" id="rankPagination"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BROWSER -->
+  <div class="panel" id="panel-browser">
+    <div class="card" style="margin-bottom:1rem;padding:0.85rem;">
+      <div class="filter-bar">
+        <input class="search-input" id="searchInput" placeholder="buscar por nome..." oninput="applyBrowserFilters()">
+        <select class="filter-sel" id="bFilterSlot" onchange="applyBrowserFilters()">
+          <option value="">todos os slots</option>
+          <option>Head</option><option>Hands</option><option>Body</option>
+          <option>Feet</option><option>Link Rope</option><option>Planar Sphere</option>
+        </select>
+        <select class="filter-sel" id="bFilterRarity" onchange="applyBrowserFilters()">
+          <option value="">todas raridades</option>
+          <option value="5">5★</option><option value="4">4★</option><option value="3">3★</option>
+        </select>
+        <select class="filter-sel" id="bFilterSub" onchange="applyBrowserFilters()"><option value="">qualquer substat</option></select>
+        <select class="filter-sel" id="bFilterSet" onchange="applyBrowserFilters()"><option value="">todos os conjuntos</option></select>
+        <span class="filter-count" id="bFilterCount"></span>
+      </div>
+    </div>
+    <div class="ranked-grid" id="browserGrid"><div class="empty-state" style="grid-column:1/-1;">importe um JSON primeiro</div></div>
+    <div class="pagination" id="browserPagination"></div>
+  </div>
+
+  <!-- STATS -->
+  <div class="panel" id="panel-stats">
+    <div class="grid">
+      <div class="card card-full">
+        <div class="slabel">visão geral</div>
+        <div class="stat-grid">
+          <div class="stat-cell"><span class="stat-num" id="s-total">—</span><span class="stat-key">relíquias</span></div>
+          <div class="stat-cell"><span class="stat-num" id="s-sets">—</span><span class="stat-key">conjuntos</span></div>
+          <div class="stat-cell"><span class="stat-num" id="s-maxlvl">—</span><span class="stat-key">nível máx.</span></div>
+          <div class="stat-cell"><span class="stat-num" id="s-r5">—</span><span class="stat-key">raridade 5★</span></div>
+        </div>
+      </div>
+      <div class="card"><div class="slabel">frequência de substats</div><div id="subFreqList"><div class="empty-state">sem dados</div></div></div>
+      <div class="card"><div class="slabel">distribuição por slot</div><div id="slotFreqList"><div class="empty-state">sem dados</div></div></div>
+      <div class="card"><div class="slabel">top conjuntos</div><div id="topSets"><div class="empty-state">sem dados</div></div></div>
+      <div class="card"><div class="slabel">mainstats mais comuns</div><div id="mainstatFreq"><div class="empty-state">sem dados</div></div></div>
+    </div>
+  </div>
+
+  <!-- EXPORT -->
+  <div class="panel" id="panel-export">
+    <div class="io-grid">
+      <div class="io-card">
+        <div class="io-icon gold">📦</div>
+        <div class="io-title">Exportar base</div>
+        <div class="io-desc">Baixa um <strong>.json</strong> com todas as relíquias para backup.</div>
+        <div id="exportPreview"></div>
+        <button class="btn-gold" id="exportBtn" onclick="doExport()" disabled>⬇ Baixar JSON</button>
+      </div>
+      <div class="io-card">
+        <div class="io-icon purple">📥</div>
+        <div class="io-title">Mesclar / Substituir</div>
+        <div class="io-desc">Carregue outro <strong>.json</strong> exportado daqui para mesclar ou substituir.</div>
+        <div class="drop-zone-sm" id="merDrop">
+          <input type="file" id="merFile" accept=".json" onchange="handleMergeFile(event)">
+          <p style="font-size:0.72rem;color:var(--color-text-secondary);"><strong>Clique ou arraste</strong></p>
+          <p id="merFileName" style="font-size:0.65rem;color:var(--color-text-tertiary);margin-top:3px;"></p>
+        </div>
+        <div id="merPreviewBlock" style="display:none;">
+          <div class="import-preview" id="merPreview"></div>
+          <div class="merge-opts" style="margin-top:6px;">
+            <div class="merge-opt selected" id="opt-merge" onclick="setMergeMode('merge')">mesclar</div>
+            <div class="merge-opt" id="opt-replace" onclick="setMergeMode('replace')">substituir</div>
+          </div>
+          <p style="font-size:0.62rem;color:var(--color-text-tertiary);margin-top:4px;" id="merModeDesc">Adiciona relíquias novas sem apagar as atuais.</p>
+        </div>
+        <button class="btn-purple" id="merConfirmBtn" onclick="confirmMerge()" disabled>✓ Confirmar</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>
